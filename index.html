@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AI 편지 작성</title>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
@@ -69,26 +69,37 @@
       border-color: #f97316;
     }
 
+    /* 프린트 미리보기 스타일 컨테이너 */
     .canvas-container {
       display: flex;
       justify-content: center;
+      align-items: flex-start;
     }
 
+    /* 편지지 - 고정 크기, scale로만 축소 */
     .canvas {
+      width: 516px;
+      height: 728px;
       background: #e0f2fe;
       border-radius: 12px;
       position: relative;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-      overflow: visible;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      flex-shrink: 0;
     }
 
+    /* 에디터 - 절대 크기 고정 */
     .editor {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 516px;
+      height: 728px;
       outline: none;
       white-space: pre-wrap;
+      word-break: keep-all;
       color: #1a1a1a;
       overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .editor:empty::before {
@@ -214,7 +225,7 @@
   <script type="text/babel">
     const { useState, useEffect, useRef, useCallback } = React;
 
-    // B5 용지 기준 고정 크기
+    // B5 용지 기준 고정 크기 (절대 변하지 않음)
     const CANVAS_WIDTH = 516;
     const CANVAS_HEIGHT = 728;
     const LINE_HEIGHT = 56;
@@ -307,12 +318,13 @@
         }
       }, []);
 
-      // 화면 크기에 따라 scale 조정
+      // 화면 크기에 따라 scale 조정 (종이 전체를 축소)
       useEffect(() => {
         const updateScale = () => {
           if (containerRef.current) {
             const containerWidth = containerRef.current.offsetWidth;
-            const newScale = Math.min(1, (containerWidth - 32) / CANVAS_WIDTH);
+            // 컨테이너보다 캔버스가 크면 축소
+            const newScale = Math.min(1, containerWidth / CANVAS_WIDTH);
             setScale(newScale);
           }
         };
@@ -369,6 +381,7 @@
           const canvasRect = canvasRef.current?.getBoundingClientRect();
           
           if (canvasRect && lastRect) {
+            // scale 보정하여 원본 캔버스 좌표로 변환
             let left = (lastRect.right - canvasRect.left) / scale;
             const top = (lastRect.bottom - canvasRect.top) / scale + 8;
             
@@ -636,14 +649,18 @@
               ))}
             </div>
 
-            {/* 편지지 */}
-            <div ref={containerRef} className="canvas-container" style={{ height: CANVAS_HEIGHT * scale + 32 }}>
+            {/* 편지지 - 프린트 미리보기 스타일 */}
+            <div 
+              ref={containerRef} 
+              className="canvas-container" 
+              style={{ 
+                height: CANVAS_HEIGHT * scale,
+              }}
+            >
               <div
                 ref={canvasRef}
                 className="canvas"
                 style={{
-                  width: CANVAS_WIDTH,
-                  height: CANVAS_HEIGHT,
                   transform: `scale(${scale})`,
                   transformOrigin: 'top center',
                 }}
